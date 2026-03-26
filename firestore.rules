@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    function isValidReminder(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() < 100 &&
+             data.message is string && data.message.size() > 0 && data.message.size() < 1000 &&
+             data.timestamp is number &&
+             data.repeatType in ['Once', 'Daily', 'Weekdays', 'Weekends'] &&
+             data.category is string && data.category.size() <= 100 &&
+             data.synced is bool &&
+             data.notified is bool &&
+             (!('calendarEventId' in data) || (data.calendarEventId is string && data.calendarEventId.size() <= 200));
+    }
+
+    match /reminders/{reminderId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && hasRequiredFields(['userId', 'message', 'timestamp', 'repeatType', 'category', 'synced', 'notified']) && isValidReminder(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update: if isDocOwner() && isValidReminder(request.resource.data) && uidNotModified();
+      allow delete: if isDocOwner();
+    }
+  }
+}

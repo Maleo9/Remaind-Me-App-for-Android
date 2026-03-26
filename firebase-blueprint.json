@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A user's reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The owner's UID" },
+        "message": { "type": "string", "description": "Reminder text" },
+        "timestamp": { "type": "number", "description": "When the reminder fires" },
+        "repeatType": { "type": "string", "enum": ["Once", "Daily", "Weekdays", "Weekends"] },
+        "category": { "type": "string", "description": "AI suggested category" },
+        "calendarEventId": { "type": "string", "description": "Google Calendar Event ID" },
+        "synced": { "type": "boolean", "description": "Whether it was synced to Google Calendar" },
+        "notified": { "type": "boolean", "description": "Whether the user has been notified" }
+      },
+      "required": ["userId", "message", "timestamp", "repeatType", "category", "synced", "notified"]
+    }
+  },
+  "firestore": {
+    "/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/Reminder" },
+      "description": "User reminders"
+    }
+  }
+}
