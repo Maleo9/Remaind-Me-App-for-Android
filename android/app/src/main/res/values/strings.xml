@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Daily Reminder</string>
+    <string name="title_activity_main">Daily Reminder</string>
+    <string name="package_name">com.maleo.dailyreminder</string>
+    <string name="custom_url_scheme">com.maleo.dailyreminder</string>
+    <string name="server_client_id">99463213565-2smf5ecrjnjbs5vuvufr96ju3ekqucep.apps.googleusercontent.com</string>
+</resources>

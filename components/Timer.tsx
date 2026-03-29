@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "./AuthProvider";
 import { Play, Pause, RotateCcw, CalendarPlus } from "lucide-react";
 
@@ -12,6 +12,7 @@ export default function Timer() {
   const [isActive, setIsActive] = useState(false);
   const [totalTime, setTotalTime] = useState(0);
   const [logging, setLogging] = useState(false);
+  const [lastSessionDuration, setLastSessionDuration] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -21,20 +22,7 @@ export default function Timer() {
     }
   }, []);
 
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((time) => time - 1);
-      }, 1000);
-    } else if (isActive && timeLeft === 0) {
-      setIsActive(false);
-      handleTimerComplete();
-    }
-    return () => clearInterval(interval);
-  }, [isActive, timeLeft]);
-
-  const handleTimerComplete = () => {
+  const handleTimerComplete = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.play();
     }
@@ -49,7 +37,21 @@ export default function Timer() {
     } else {
       alert("Timer finished!");
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isActive && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft((time) => time - 1);
+      }, 1000);
+    } else if (isActive && timeLeft === 0) {
+      setIsActive(false);
+      setLastSessionDuration(totalTime);
+      handleTimerComplete();
+    }
+    return () => clearInterval(interval);
+  }, [isActive, timeLeft, totalTime, handleTimerComplete]);
 
   const toggleTimer = () => {
     if (!isActive && timeLeft === 0) {
@@ -86,13 +88,14 @@ export default function Timer() {
 
     setLogging(true);
     try {
-      const durationSeconds = hours * 3600 + minutes * 60 + seconds;
+      // Use the last completed session duration if available, otherwise use current input values
+      const durationSeconds = lastSessionDuration > 0 ? lastSessionDuration : (hours * 3600 + minutes * 60 + seconds);
       const startTime = new Date();
       const endTime = new Date(startTime.getTime() + durationSeconds * 1000);
 
       const event = {
         summary: title,
-        description: `Timer duration: ${hours}h ${minutes}m ${seconds}s — logged by Reminder App`,
+        description: `Timer duration: ${Math.floor(durationSeconds / 3600)}h ${Math.floor((durationSeconds % 3600) / 60)}m ${durationSeconds % 60}s — logged by Reminder App`,
         start: { dateTime: startTime.toISOString() },
         end: { dateTime: endTime.toISOString() }
       };

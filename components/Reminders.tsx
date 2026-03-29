@@ -246,9 +246,24 @@ export default function Reminders() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (reminder: any) => {
     try {
-      await deleteDoc(doc(db, "reminders", id));
+      if (reminder.synced && reminder.calendarEventId) {
+        try {
+          const token = await getFreshToken();
+          if (token) {
+            await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${reminder.calendarEventId}`, {
+              method: "DELETE",
+              headers: {
+                Authorization: `Bearer ${token}`
+              }
+            });
+          }
+        } catch (calError) {
+          console.error("Failed to delete from Calendar", calError);
+        }
+      }
+      await deleteDoc(doc(db, "reminders", reminder.id));
     } catch (error) {
       console.error("Error deleting", error);
     }
@@ -399,7 +414,7 @@ export default function Reminders() {
                 </div>
               </div>
               <button
-                onClick={() => handleDelete(reminder.id)}
+                onClick={() => handleDelete(reminder)}
                 className="text-gray-400 hover:text-red-500 p-2 rounded-lg hover:bg-red-50 transition-colors"
                 aria-label="Delete reminder"
               >
